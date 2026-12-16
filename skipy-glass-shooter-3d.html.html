@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Skipy Glass Shooter 3D - Slow Motion Action</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    body {
+      background: #060911;
+      color: #f8fafc;
+      font-family: 'Segoe UI', Arial, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      padding: 8px;
+    }
+    #arena-shell {
+      width: 100%;
+      max-width: 560px;
+      background: #0f172a;
+      border: 2px solid #38bdf8;
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.9);
+      text-align: center;
+    }
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 8px 14px;
+      margin-bottom: 8px;
+      font-size: 13px;
+      font-weight: 800;
+    }
+    .time-pill {
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+      transition: all 0.2s;
+    }
+    .time-frozen { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border: 1px solid #38bdf8; }
+    .time-active { background: rgba(239, 68, 68, 0.22); color: #f87171; border: 1px solid #ef4444; }
+    .viewport {
+      position: relative;
+      width: 100%;
+      height: 430px;
+      border-radius: 14px;
+      overflow: hidden;
+      border: 2px solid #0284c7;
+      background: #090d16;
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #crosshair {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 4;
+    }
+    #crosshair::before, #crosshair::after {
+      content: '';
+      position: absolute;
+      background: #38bdf8;
+      box-shadow: 0 0 8px #38bdf8;
+    }
+    #crosshair::before { top: 21px; left: 0; width: 44px; height: 2px; }
+    #crosshair::after { left: 21px; top: 0; width: 2px; height: 44px; }
+    .ch-ring {
+      width: 44px;
+      height: 44px;
+      border: 2px solid rgba(56, 189, 248, 0.8);
+      border-radius: 50%;
+    }
+    .controls-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 9px;
+    }
+    .act-btn {
+      flex: 1;
+      padding: 12px 10px;
+      border: none;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 900;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .btn-fire {
+      flex: 2;
+      background: linear-gradient(90deg, #0284c7, #2563eb);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(37, 99, 235, 0.45);
+    }
+    .btn-zoom {
+      background: #1e293b;
+      color: #38bdf8;
+      border: 1px solid #38bdf8;
+    }
+    .btn-zoom.active {
+      background: #0284c7;
+      color: #ffffff;
+    }
+    .dl-bar {
+      margin-top: 10px;
+      background: #172033;
+      border: 1px dashed #f59e0b;
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .dl-btn {
+      background: linear-gradient(90deg, #f59e0b, #d97706);
+      color: #090d16;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(6, 9, 17, 0.93);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 10;
+    }
+    #adModal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      z-index: 999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+  </style>
+</head>
+<body>
+
+<div id="arena-shell">
+  <div class="hud-top">
+    <div>STAGE <span id="stageEl" style="color:#38bdf8;">1</span></div>
+    <div id="timeBadge" class="time-pill time-frozen">❄ TIME FROZEN</div>
+    <div>TARGETS: <span id="targetsEl" style="color:#facc15;">0</span></div>
+    <div>AMMO: <span id="ammoEl" style="color:#10b981;">6</span></div>
+  </div>
+
+  <div id="viewport" class="viewport">
+    <div id="threeBox" style="width:100%; height:100%;"></div>
+    <div id="crosshair"><div class="ch-ring"></div></div>
+
+    <div id="statusMsg" style="position:absolute; top:16%; left:50%; transform:translateX(-50%); font-size:22px; font-weight:900; color:#38bdf8; text-shadow:0 2px 12px #000; opacity:0; transition:opacity 0.25s; pointer-events:none; z-index:5;">GLASS SHATTERED!</div>
+
+    <div id="menuOverlay" class="overlay">
+      <div style="background:rgba(56,189,248,0.16); color:#38bdf8; border:1px solid #38bdf8; font-size:11px; font-weight:900; padding:4px 12px; border-radius:20px; margin-bottom:8px;">SLOW-MOTION 3D ACTION</div>
+      <h1 id="menuTitle" style="font-size:24px; margin-bottom:8px;">SKIPY GLASS SHOOTER 3D</h1>
+      <p id="menuDesc" style="font-size:13px; color:#cbd5e1; max-width:340px; line-height:1.5; margin-bottom:18px;">
+        Time freezes when you stop aiming! Drag to aim through glass walls and shatter enemy drones in Bullet-Time.
+      </p>
+      <button id="playBtn" style="background:linear-gradient(90deg,#0284c7,#2563eb); color:#fff; border:none; padding:13px 30px; border-radius:30px; font-size:15px; font-weight:900; cursor:pointer; box-shadow:0 6px 20px rgba(37,99,235,0.5);">🎯 START SHOOTING</button>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <button id="zoomBtn" class="act-btn btn-zoom">🔍 2X SCOPE</button>
+    <button id="fireBtn" class="act-btn btn-fire">⚡ FIRE BULLET-TIME</button>
+  </div>
+
+  <div id="offlineBar" class="dl-bar">
+    <div style="text-align:left; font-size:11px; color:#cbd5e1;">
+      <strong style="color:#facc15;">PLAY OFFLINE ANYTIME!</strong><br/>
+      Download Skipy Glass Shooter 3D
+    </div>
+    <div id="openAdBtn" class="dl-btn">📲 DOWNLOAD OFFLINE</div>
+  </div>
+</div>
+
+<div id="adModal">
+  <div style="background:#0f172a; border:2px solid #f59e0b; border-radius:16px; max-width:380px; width:100%; padding:20px; text-align:center;">
+    <div style="font-size:11px; color:#f59e0b; font-weight:900;">SPONSORED UNLOCK</div>
+    <h3 style="margin:8px 0; font-size:19px;">Unlock Offline Glass Shooter 3D</h3>
+    <p style="font-size:12px; color:#94a3b8; margin-bottom:14px;">Your standalone 3D game download unlocks automatically after the timer.</p>
+    <div style="background:#1e293b; border:1px solid #334155; border-radius:10px; padding:16px; margin-bottom:14px;">
+      <div style="font-size:13px; font-weight:bold; color:#38bdf8;">🎯 SKIPY GAMES STUDIO</div>
+      <div style="font-size:11px; color:#cbd5e1; margin-top:4px;">Next-Gen 3D Browser Games</div>
+    </div>
+    <div id="adTimer" style="font-size:15px; font-weight:900; color:#10b981; margin-bottom:12px;">Unlocking in 8 seconds...</div>
+    <div id="saveOfflineBtn" style="display:none; background:linear-gradient(90deg,#10b981,#059669); color:#fff; padding:12px; border-radius:10px; font-weight:900; cursor:pointer;">⬇ SAVE OFFLINE GAME NOW</div>
+    <div id="closeAdBtn" style="margin-top:10px; font-size:12px; color:#94a3b8; cursor:pointer;">Cancel</div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function() {
+  if (window.location.protocol === 'file:') {
+    var ob = document.getElementById('offlineBar');
+    if (ob) ob.style.display = 'none';
+  }
+
+  var audioCtx = null;
+  function playSound(type) {
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      var now = audioCtx.currentTime;
+      if (type === 'fire') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(280, now);
+        osc.frequency.exponentialRampToValueAtTime(45, now + 0.35);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+        osc.start(now); osc.stop(now + 0.35);
+      } else if (type === 'shatter') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(1400, now);
+        osc.frequency.exponentialRampToValueAtTime(320, now + 0.25);
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+        osc.start(now); osc.stop(now + 0.25);
+      } else if (type === 'hit') {
+        osc.type = 'square';
+        osc.frequency.setValueAtTime(520, now);
+        osc.frequency.exponentialRampToValueAtTime(110, now + 0.3);
+        gain.gain.setValueAtTime(0.3, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+        osc.start(now); osc.stop(now + 0.3);
+      }
+    } catch (e) {}
+  }
+
+  var adModal = document.getElementById('adModal');
+  var adTimer = document.getElementById('adTimer');
+  var saveBtn = document.getElementById('saveOfflineBtn');
+  var cdInt = null;
+
+  document.getElementById('openAdBtn').onclick = function() {
+    adModal.style.display = 'flex';
+    saveBtn.style.display = 'none';
+    adTimer.style.display = 'block';
+    var sec = 8;
+    adTimer.textContent = 'Unlocking in ' + sec + ' seconds...';
+    clearInterval(cdInt);
+    cdInt = setInterval(function() {
+      sec--;
+      if (sec > 0) adTimer.textContent = 'Unlocking in ' + sec + ' seconds...';
+      else { clearInterval(cdInt); adTimer.style.display = 'none'; saveBtn.style.display = 'block'; }
+    }, 1000);
+  };
+  document.getElementById('closeAdBtn').onclick = function() { clearInterval(cdInt); adModal.style.display = 'none'; };
+  saveBtn.onclick = function() {
+    var blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'Skipy-Glass-Shooter-3D-Offline.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    adModal.style.display = 'none';
+  };
+
+  var box = document.getElementById('threeBox');
+  var w = box.clientWidth || 520, h = box.clientHeight || 430;
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1220);
+  scene.fog = new THREE.Fog(0x0b1220, 20, 85);
+
+  var camera = new THREE.PerspectiveCamera(55, w / h, 0.1, 150);
+  var defaultCamPos = new THREE.Vector3(0, 2.4, 14);
+  camera.position.copy(defaultCamPos);
+
+  var renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(w, h);
+  box.appendChild(renderer.domElement);
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  var dirLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+  dirLight.position.set(10, 22, 15);
+  scene.add(dirLight);
+
+  var floor = new THREE.Mesh(new THREE.PlaneGeometry(50, 70), new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.4 }));
+  floor.rotation.x = -Math.PI / 2;
+  scene.add(floor);
+
+  var gridHelper = new THREE.GridHelper(50, 25, 0x0284c7, 0x1e293b);
+  gridHelper.position.y = 0.02;
+  scene.add(gridHelper);
+
+  var wallMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+  var leftWall = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 70), wallMat); leftWall.position.set(-16, 4, -15); scene.add(leftWall);
+  var rightWall = new THREE.Mesh(new THREE.BoxGeometry(1, 8, 70), wallMat); rightWall.position.set(16, 4, -15); scene.add(rightWall);
+
+  var enemies = [];
+  var glassPanels = [];
+  var shards = [];
+  var activeBullet = null;
+
+  var stage = 1, ammo = 6, isPlaying = false, isAiming = false, isZoomed = false;
+  var yaw = 0, pitch = 0;
+
+  var statusMsg = document.getElementById('statusMsg');
+  function flashMsg(txt, col) {
+    statusMsg.textContent = txt;
+    statusMsg.style.color = col;
+    statusMsg.style.opacity = '1';
+    setTimeout(function() { statusMsg.style.opacity = '0'; }, 1000);
+  }
+
+  function clearArena() {
+    enemies.forEach(function(e) { scene.remove(e.mesh); });
+    glassPanels.forEach(function(g) { scene.remove(g.mesh); });
+    shards.forEach(function(s) { scene.remove(s.mesh); });
+    if (activeBullet) { scene.remove(activeBullet.mesh); activeBullet = null; }
+    enemies = []; glassPanels = []; shards = [];
+  }
+
+  function spawnGlassPanel(x, y, z) {
+    var gMesh = new THREE.Mesh(
+      new THREE.BoxGeometry(3.4, 2.8, 0.14),
+      new THREE.MeshPhysicalMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.42,
+        roughness: 0.1,
+        metalness: 0.1
+      })
+    );
+    gMesh.position.set(x, y, z);
+    var border = new THREE.LineSegments(
+      new THREE.EdgesGeometry(new THREE.BoxGeometry(3.42, 2.82, 0.16)),
+      new THREE.LineBasicMaterial({ color: 0x38bdf8 })
+    );
+    gMesh.add(border);
+    scene.add(gMesh);
+    glassPanels.push({ mesh: gMesh, intact: true });
+  }
+
+  function shatterGlass(panel) {
+    panel.intact = false;
+    scene.remove(panel.mesh);
+    playSound('shatter');
+    flashMsg('GLASS SHATTERED!', '#38bdf8');
+    for (var i = 0; i < 18; i++) {
+      var sh = new THREE.Mesh(
+        new THREE.TetrahedronGeometry(0.28),
+        new THREE.MeshBasicMaterial({ color: 0xbae6fd, transparent: true, opacity: 0.85 })
+      );
+      sh.position.copy(panel.mesh.position);
+      sh.position.x += (Math.random() - 0.5) * 2.5;
+      sh.position.y += (Math.random() - 0.5) * 2.0;
+      scene.add(sh);
+      shards.push({
+        mesh: sh,
+        vel: new THREE.Vector3((Math.random() - 0.5) * 8, Math.random() * 6, -3 - Math.random() * 6),
+        life: 1.5
+      });
+    }
+  }
+
+  function spawnEnemyDrone(x, y, z, speed) {
+    var grp = new THREE.Group();
+    var core = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 1), new THREE.MeshStandardMaterial({ color: 0xef4444, emissive: 0x7f1d1d }));
+    grp.add(core);
+    var ring = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.08, 8, 24), new THREE.MeshBasicMaterial({ color: 0xfacc15 }));
+    ring.rotation.x = Math.PI / 2;
+    grp.add(ring);
+    grp.position.set(x, y, z);
+    scene.add(grp);
+    enemies.push({ mesh: grp, ring: ring, baseX: x, baseY: y, phase: Math.random() * 6.28, speed: speed, alive: true });
+  }
+
+  function loadStage(st) {
+    clearArena();
+    stage = st;
+    var count = Math.min(6, 2 + st);
+    ammo = count + 3;
+    yaw = 0; pitch = 0;
+    isZoomed = false;
+    document.getElementById('zoomBtn').classList.remove('active');
+    camera.fov = 55; camera.updateProjectionMatrix();
+    camera.position.copy(defaultCamPos);
+
+    for (var i = 0; i < count; i++) {
+      var ex = ((i - (count - 1) / 2) * 5.2);
+      var ey = 2.0 + (i % 2) * 1.3;
+      var ez = -10 - (i * 5.5);
+      spawnEnemyDrone(ex, ey, ez, 1.4 + st * 0.25);
+      if (i % 2 === 0 || st >= 2) {
+        spawnGlassPanel(ex, ey, ez + 3.2);
+      }
+    }
+    updateHud();
+  }
+
+  function updateHud() {
+    var aliveCount = enemies.filter(function(e) { return e.alive; }).length;
+    document.getElementById('stageEl').textContent = stage;
+    document.getElementById('targetsEl').textContent = aliveCount;
+    document.getElementById('ammoEl').textContent = ammo;
+  }
+
+  var vp = document.getElementById('viewport');
+  var lastX = 0, lastY = 0;
+
+  function onPointerDown(x, y) {
+    if (!isPlaying || activeBullet) return;
+    isAiming = true;
+    lastX = x; lastY = y;
+  }
+  function onPointerMove(x, y) {
+    if (!isAiming || !isPlaying || activeBullet) return;
+    var sens = isZoomed ? 0.0018 : 0.0032;
+    yaw -= (x - lastX) * sens;
+    pitch -= (y - lastY) * sens;
+    yaw = Math.max(-0.75, Math.min(0.75, yaw));
+    pitch = Math.max(-0.45, Math.min(0.55, pitch));
+    lastX = x; lastY = y;
+  }
+  function onPointerUp() { isAiming = false; }
+
+  vp.addEventListener('mousedown', function(e) { onPointerDown(e.clientX, e.clientY); });
+  window.addEventListener('mousemove', function(e) { onPointerMove(e.clientX, e.clientY); });
+  window.addEventListener('mouseup', onPointerUp);
+
+  vp.addEventListener('touchstart', function(e) { if (e.touches[0]) onPointerDown(e.touches[0].clientX, e.touches[0].clientY); });
+  vp.addEventListener('touchmove', function(e) { if (e.touches[0]) onPointerMove(e.touches[0].clientX, e.touches[0].clientY); });
+  vp.addEventListener('touchend', onPointerUp);
+
+  document.getElementById('zoomBtn').onclick = function() {
+    if (!isPlaying || activeBullet) return;
+    isZoomed = !isZoomed;
+    this.classList.toggle('active', isZoomed);
+    camera.fov = isZoomed ? 28 : 55;
+    camera.updateProjectionMatrix();
+  };
+
+  document.getElementById('fireBtn').onclick = function() {
+    if (!isPlaying || activeBullet || ammo <= 0) return;
+    ammo--;
+    updateHud();
+    playSound('fire');
+
+    var dir = new THREE.Vector3(0, 0, -1);
+    dir.applyEuler(new THREE.Euler(pitch, yaw, 0, 'YXZ')).normalize();
+
+    var bMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.06, 0.06, 0.55, 10),
+      new THREE.MeshBasicMaterial({ color: 0xfacc15 })
+    );
+    bMesh.rotation.x = Math.PI / 2;
+    var bGrp = new THREE.Group();
+    bGrp.add(bMesh);
+    bGrp.position.copy(defaultCamPos).addScaledVector(dir, 1.5);
+    bGrp.lookAt(bGrp.position.clone().add(dir));
+    scene.add(bGrp);
+
+    activeBullet = { mesh: bGrp, dir: dir, dist: 0 };
+  };
+
+  document.getElementById('playBtn').onclick = function() {
+    document.getElementById('menuOverlay').style.display = 'none';
+    isPlaying = true;
+    loadStage(stage);
+  };
+
+  var clock = new THREE.Clock();
+  var timeBadge = document.getElementById('timeBadge');
+
+  function animate() {
+    requestAnimationFrame(animate);
+    var rawDt = Math.min(0.05, clock.getDelta());
+
+    var timeScale = (!isPlaying) ? 0.3 : ((activeBullet || isAiming) ? 1.0 : 0.08);
+    var dt = rawDt * timeScale;
+
+    if (isPlaying) {
+      if (timeScale > 0.5) {
+        timeBadge.textContent = activeBullet ? '⚡ BULLET-TIME' : '▶ TIME FLOWING';
+        timeBadge.className = 'time-pill time-active';
+      } else {
+        timeBadge.textContent = '❄ TIME FROZEN';
+        timeBadge.className = 'time-pill time-frozen';
+      }
+    }
+
+    enemies.forEach(function(e) {
+      if (!e.alive) return;
+      e.phase += dt * e.speed;
+      e.mesh.position.x = e.baseX + Math.sin(e.phase) * 2.6;
+      e.mesh.position.y = e.baseY + Math.cos(e.phase * 1.5) * 0.6;
+      e.ring.rotation.z += dt * 3;
+    });
+
+    for (var s = shards.length - 1; s >= 0; s--) {
+      var sh = shards[s];
+      sh.life -= dt;
+      sh.mesh.position.addScaledVector(sh.vel, dt);
+      sh.vel.y -= 9.8 * dt;
+      sh.mesh.rotation.x += 5 * dt;
+      if (sh.life <= 0) { scene.remove(sh.mesh); shards.splice(s, 1); }
+    }
+
+    if (activeBullet) {
+      var step = 36 * rawDt;
+      activeBullet.mesh.position.addScaledVector(activeBullet.dir, step);
+      activeBullet.dist += step;
+
+      var camTarget = activeBullet.mesh.position.clone().addScaledVector(activeBullet.dir, -3.5);
+      camTarget.y += 0.65;
+      camera.position.lerp(camTarget, 0.25);
+      camera.lookAt(activeBullet.mesh.position.clone().addScaledVector(activeBullet.dir, 6));
+
+      glassPanels.forEach(function(g) {
+        if (g.intact && Math.abs(activeBullet.mesh.position.z - g.mesh.position.z) < 0.8 &&
+            Math.abs(activeBullet.mesh.position.x - g.mesh.position.x) < 1.85 &&
+            Math.abs(activeBullet.mesh.position.y - g.mesh.position.y) < 1.55) {
+          shatterGlass(g);
+        }
+      });
+
+      var hitEnemy = false;
+      enemies.forEach(function(e) {
+        if (e.alive && activeBullet.mesh.position.distanceTo(e.mesh.position) < 1.25) {
+          e.alive = false;
+          scene.remove(e.mesh);
+          playSound('hit');
+          flashMsg('TARGET ELIMINATED!', '#10b981');
+          hitEnemy = true;
+          updateHud();
+        }
+      });
+
+      if (hitEnemy || activeBullet.dist > 55) {
+        scene.remove(activeBullet.mesh);
+        activeBullet = null;
+        camera.position.copy(defaultCamPos);
+
+        var remaining = enemies.filter(function(e) { return e.alive; }).length;
+        if (remaining === 0) {
+          isPlaying = false;
+          setTimeout(function() {
+            document.getElementById('menuTitle').textContent = '🏆 STAGE ' + stage + ' CLEARED!';
+            document.getElementById('menuDesc').textContent = 'Awesome Shot! Ready for Stage ' + (stage + 1) + ' with faster drones and extra glass shields?';
+            document.getElementById('playBtn').textContent = '▶ NEXT STAGE (' + (stage + 1) + ')';
+            stage++;
+            document.getElementById('menuOverlay').style.display = 'flex';
+          }, 650);
+        } else if (ammo <= 0) {
+          isPlaying = false;
+          setTimeout(function() {
+            document.getElementById('menuTitle').textContent = 'OUT OF AMMO!';
+            document.getElementById('menuDesc').textContent = remaining + ' target(s) left. Aim carefully and shatter the glass barriers!';
+            document.getElementById('playBtn').textContent = '↻ RETRY STAGE ' + stage;
+            document.getElementById('menuOverlay').style.display = 'flex';
+          }, 650);
+        }
+      }
+    } else {
+      camera.position.copy(defaultCamPos);
+      camera.rotation.order = 'YXZ';
+      camera.rotation.y = yaw;
+      camera.rotation.x = pitch;
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
