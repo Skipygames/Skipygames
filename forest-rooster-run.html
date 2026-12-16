@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>Forest Dash: Rooster Run — 3D Endless Runner</title>
+<title>Forest Dash: Rooster Run — 3D Relay Endless Runner</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; }
   html, body {
@@ -25,18 +25,22 @@
   }
   .hud-group { display: flex; flex-wrap: wrap; gap: 6px; }
   .pill {
-    background: rgba(16, 36, 22, 0.78);
+    background: rgba(16, 36, 22, 0.82);
     backdrop-filter: blur(6px);
     border: 2px solid rgba(255, 255, 255, 0.25);
-    color: #fff; padding: 6px 12px; border-radius: 999px;
-    font-weight: 800; font-size: 13px; letter-spacing: 0.3px;
+    color: #fff; padding: 6px 11px; border-radius: 999px;
+    font-weight: 800; font-size: 12px; letter-spacing: 0.3px;
     box-shadow: 0 4px 14px rgba(0,0,0,0.25);
     display: flex; align-items: center; gap: 5px;
   }
+  .pill.active-runner {
+    border-color: #fbbf24;
+    background: rgba(24, 54, 32, 0.92);
+    color: #fde047;
+  }
   .pill .coin-dot {
-    width: 12px; height: 12px; border-radius: 50%;
+    width: 11px; height: 11px; border-radius: 50%;
     background: radial-gradient(circle at 30% 30%, #fff49c, #f7b500 65%, #c77700);
-    box-shadow: 0 0 8px rgba(255, 210, 50, 0.8);
     display: inline-block;
   }
 
@@ -62,7 +66,7 @@
   .icon-btn {
     width: 36px; height: 36px; border-radius: 50%;
     border: 2px solid rgba(255,255,255,0.28);
-    background: rgba(16, 36, 22, 0.8);
+    background: rgba(16, 36, 22, 0.82);
     color: #fff; font-size: 15px; font-weight: 800;
     cursor: pointer; display: grid; place-items: center;
   }
@@ -70,7 +74,7 @@
   .overlay {
     position: absolute; inset: 0;
     display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle at center, rgba(12, 28, 18, 0.45) 0%, rgba(10, 22, 14, 0.82) 100%);
+    background: radial-gradient(circle at center, rgba(12, 28, 18, 0.45) 0%, rgba(10, 22, 14, 0.84) 100%);
     backdrop-filter: blur(4px);
     z-index: 20; padding: 14px;
   }
@@ -114,7 +118,7 @@
     box-shadow: 0 0 0 3px rgba(255, 183, 3, 0.22);
   }
   .char-name { font-weight: 800; font-size: 13px; color: #fff; }
-  .char-role { font-size: 10px; color: #b7d1c0; }
+  .char-role { font-size: 10px; color: #fde047; font-weight: 700; }
 
   .btn-primary {
     width: 100%; padding: 12px 18px; border: none; border-radius: 14px;
@@ -150,9 +154,11 @@
 
   .toast {
     position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
-    background: rgba(16, 36, 22, 0.92); border: 1.5px solid rgba(255, 215, 90, 0.55);
-    color: #fff; padding: 8px 16px; border-radius: 999px; font-weight: 800; font-size: 12px;
+    background: rgba(16, 36, 22, 0.94); border: 1.5px solid #fbbf24;
+    color: #fde047; padding: 9px 18px; border-radius: 999px; font-weight: 900; font-size: 13px;
     opacity: 0; pointer-events: none; transition: all 0.25s ease; z-index: 15;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    white-space: nowrap;
   }
   .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
@@ -169,6 +175,7 @@
 
   <div class="hud">
     <div class="hud-group">
+      <div class="pill active-runner"><span id="runnerNameEl">ROOSTER</span>: <span id="livesVal">❤️❤️</span></div>
       <div class="pill">SCORE <span id="scoreVal">0</span></div>
       <div class="pill"><span class="coin-dot"></span> <span id="coinsVal">0</span></div>
       <div class="pill">BEST <span id="bestVal">0</span></div>
@@ -199,30 +206,30 @@
   <!-- Start Screen -->
   <div class="overlay" id="startScreen">
     <div class="card">
-      <div class="badge-tag">3D Forest Endless Runner</div>
+      <div class="badge-tag">One-By-One Relay Runner</div>
       <h1>Forest Dash: Rooster Run</h1>
-      <p class="subtitle">Sprint through the sunlit woodland trail, leap over logs, slide under vines, and outrun the mischievous wolf boy!</p>
+      <p class="subtitle">Pick your starting runner! Each hero gets <strong>2 Lifelines (❤️❤️)</strong>—when the 1st hero finishes, the 2nd hero tags in automatically!</p>
 
       <div class="char-picker">
         <div class="char-option active" data-char="rooster" id="pickRooster">
           <canvas id="previewRooster" width="84" height="84"></canvas>
-          <div class="char-name">Rooster Boy</div>
-          <div class="char-role">Orange-Yellow & Blue Vest</div>
+          <div class="char-name">1st: Rooster Boy</div>
+          <div class="char-role">2 Lifelines ❤️❤️</div>
         </div>
         <div class="char-option" data-char="wolf" id="pickWolf">
           <canvas id="previewWolf" width="84" height="84"></canvas>
-          <div class="char-name">Hybrid Wolf Boy</div>
-          <div class="char-role">Silver-Gray Fur & Royal Hoodie</div>
+          <div class="char-name">1st: Hybrid Wolf Boy</div>
+          <div class="char-role">2 Lifelines ❤️❤️</div>
         </div>
       </div>
 
-      <button class="btn-primary" id="startBtn">▶ START RUNNING</button>
+      <button class="btn-primary" id="startBtn">▶ START RELAY RUN</button>
       <button class="btn-offline" id="openAdBtn">📲 DOWNLOAD OFFLINE GAME</button>
 
       <div class="controls-hint">
-        <kbd>←</kbd> <kbd>→</kbd> or <kbd>A</kbd> <kbd>D</kbd> Switch Lane •
+        <kbd>←</kbd> <kbd>→</kbd> Switch Lane •
         <kbd>↑</kbd> / <kbd>Space</kbd> Jump •
-        <kbd>↓</kbd> / <kbd>S</kbd> Slide<br/>
+        <kbd>↓</kbd> Slide<br/>
         Mobile: <strong>Swipe Left, Right, Up, or Down</strong>
       </div>
     </div>
@@ -233,7 +240,7 @@
     <div class="card">
       <div class="badge-tag">Game Paused</div>
       <h1>Take a Breather</h1>
-      <p class="subtitle">Your forest run is paused. Ready to dash again?</p>
+      <p class="subtitle">Your forest relay run is paused. Ready to continue?</p>
       <button class="btn-primary" id="resumeBtn">RESUME RUN</button>
       <button class="btn-primary" id="restartFromPauseBtn" style="margin-top:10px; background: linear-gradient(180deg, #74c69d, #40916c); color:#fff;">RESTART</button>
     </div>
@@ -242,14 +249,14 @@
   <!-- Game Over Screen -->
   <div class="overlay hidden" id="gameOverScreen">
     <div class="card">
-      <div class="badge-tag">Run Ended</div>
-      <h1 id="gameOverTitle">Caught in the Woods!</h1>
-      <p class="subtitle" id="gameOverReason">Watch out for forest logs and hanging vines.</p>
+      <div class="badge-tag">Both Heroes Finished</div>
+      <h1 id="gameOverTitle">Relay Run Complete!</h1>
+      <p class="subtitle" id="gameOverReason">All 4 lifelines used across both runners.</p>
 
       <div class="stats-grid">
         <div class="stat-box">
           <div class="stat-val" id="finalScore">0</div>
-          <div class="stat-lbl">Score</div>
+          <div class="stat-lbl">Total Score</div>
         </div>
         <div class="stat-box">
           <div class="stat-val" id="finalCoins">0</div>
@@ -284,7 +291,6 @@
 
 <script>
 (() => {
-  // Cross-browser safe rounded rectangle helper
   function rRect(c, x, y, w, h, r) {
     r = Math.min(r, Math.abs(w) / 2, Math.abs(h) / 2);
     c.beginPath();
@@ -296,13 +302,11 @@
     c.closePath();
   }
 
-  // Hide offline download button if already running offline
   if (window.location.protocol === 'file:') {
     const ob = document.getElementById('openAdBtn');
     if (ob) ob.style.display = 'none';
   }
 
-  // Ad-Unlock Modal logic
   const adModal = document.getElementById('adModal');
   const adTimer = document.getElementById('adTimer');
   const saveOfflineBtn = document.getElementById('saveOfflineBtn');
@@ -334,6 +338,8 @@
   const canvas = document.getElementById('gameCanvas');
   const ctx = canvas.getContext('2d');
 
+  const runnerNameEl = document.getElementById('runnerNameEl');
+  const livesEl = document.getElementById('livesVal');
   const scoreEl = document.getElementById('scoreVal');
   const coinsEl = document.getElementById('coinsVal');
   const bestEl = document.getElementById('bestVal');
@@ -387,6 +393,7 @@
     lane: () => playTone(380, 'sine', 0.07, 0.07, 460),
     coin: () => playTone(880, 'sine', 0.1, 0.11, 1320),
     powerup: () => { playTone(523, 'triangle', 0.1, 0.12, 659); setTimeout(() => playTone(784, 'triangle', 0.14, 0.12, 1046), 80); },
+    relay: () => { playTone(440, 'triangle', 0.12, 0.15, 660); setTimeout(() => playTone(660, 'triangle', 0.18, 0.15, 880), 110); },
     hit: () => playTone(160, 'sawtooth', 0.28, 0.18, 55)
   };
 
@@ -394,7 +401,7 @@
     toastEl.textContent = msg;
     toastEl.classList.add('show');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1500);
+    showToast._t = setTimeout(() => toastEl.classList.remove('show'), 1800);
   }
 
   let W = 0, H = 0, dpr = 1;
@@ -690,19 +697,25 @@
   }
   renderPreviews();
 
-  let selectedChar = 'rooster';
+  let starterChar = 'rooster';
   document.querySelectorAll('.char-option').forEach(opt => {
     opt.addEventListener('click', () => {
       document.querySelectorAll('.char-option').forEach(o => o.classList.remove('active'));
       opt.classList.add('active');
-      selectedChar = opt.dataset.char;
+      starterChar = opt.dataset.char;
       sfx.lane();
     });
   });
 
-  const STORAGE_KEY = 'forest_dash_rooster_best_v1';
+  const STORAGE_KEY = 'forest_dash_rooster_best_v2';
   let bestScore = parseInt(localStorage.getItem(STORAGE_KEY) || '0', 10) || 0;
   bestEl.textContent = bestScore;
+
+  // One-by-One Relay State
+  let activeRunner = 'rooster'; // currently running character
+  let runnerLives = 2;          // 2 lives for current runner
+  let relaySwapped = false;     // true once 2nd character tags in
+  let invulnTimer = 0;          // brief blink protection after losing 1 life
 
   let state = 'start';
   let speed = 560;
@@ -716,7 +729,6 @@
     isJumping: false, isSliding: false, slideTimer: 0, tilt: 0
   };
 
-  const rival = { lane: 0, currentX: 0, z: -48, phase: 0 };
   const timers = { magnet: 0, shield: 0, boost: 0 };
 
   let obstacles = [];
@@ -727,10 +739,14 @@
   let entityId = 1;
 
   function resetWorld() {
+    activeRunner = starterChar;
+    runnerLives = 2;
+    relaySwapped = false;
+    invulnTimer = 0;
+
     speed = 560; distance = 0; score = 0; coins = 0; runPhase = 0;
     player.lane = 0; player.currentX = 0; player.y = 0; player.vy = 0;
     player.isJumping = false; player.isSliding = false; player.slideTimer = 0; player.tilt = 0;
-    rival.lane = 0; rival.currentX = 0; rival.z = -46; rival.phase = 0;
     timers.magnet = 0; timers.shield = 0; timers.boost = 0;
     obstacles = []; collectibles = []; scenery = []; particles = [];
     nextSpawnZ = 520;
@@ -743,6 +759,8 @@
   }
 
   function updateHud() {
+    runnerNameEl.textContent = activeRunner === 'rooster' ? 'ROOSTER' : 'WOLF BOY';
+    livesEl.textContent = runnerLives === 2 ? '❤️❤️' : (runnerLives === 1 ? '❤️🤍' : '🤍🤍');
     scoreEl.textContent = Math.floor(score);
     coinsEl.textContent = coins;
     if (Math.floor(score) > bestScore) {
@@ -752,24 +770,27 @@
     bestEl.textContent = bestScore;
   }
 
+  // Upgraded 5 Hurdle Types: log, vine, rock, bramble (tall thorny bush), gate (wooden toll barrier)
   function spawnPattern() {
     const lanes = [-1, 0, 1];
     const mainLane = lanes[Math.floor(Math.random() * lanes.length)];
-    const obsTypes = ['log', 'vine', 'rock'];
+    const obsTypes = ['log', 'vine', 'rock', 'bramble', 'gate'];
     const type = obsTypes[Math.floor(Math.random() * obsTypes.length)];
 
     obstacles.push({ id: entityId++, type, lane: mainLane, z: nextSpawnZ, passed: false });
 
-    if (Math.random() < 0.42 && speed > 620) {
+    if (Math.random() < 0.46 && speed > 610) {
       const remaining = lanes.filter(l => l !== mainLane);
       const secondLane = remaining[Math.floor(Math.random() * remaining.length)];
       const secondType = obsTypes[Math.floor(Math.random() * obsTypes.length)];
-      obstacles.push({ id: entityId++, type: secondType, lane: secondLane, z: nextSpawnZ + 35, passed: false });
+      obstacles.push({ id: entityId++, type: secondType, lane: secondLane, z: nextSpawnZ + 40, passed: false });
     }
 
     const coinLane = Math.random() < 0.65 ? mainLane : lanes[Math.floor(Math.random() * lanes.length)];
     for (let i = 0; i < 4; i++) {
-      const arcY = type === 'log' ? Math.sin((i / 3) * Math.PI) * 55 + 18 : (type === 'vine' ? 10 : 22);
+      const isJumpObs = (type === 'log' || type === 'bramble');
+      const isSlideObs = (type === 'vine' || type === 'gate');
+      const arcY = isJumpObs ? Math.sin((i / 3) * Math.PI) * 58 + 20 : (isSlideObs ? 10 : 22);
       collectibles.push({ id: entityId++, type: 'coin', lane: coinLane, z: nextSpawnZ - 70 + i * 46, y: arcY, collected: false });
     }
 
@@ -814,7 +835,7 @@
       player.isJumping = true;
       player.isSliding = false;
       player.slideTimer = 0;
-      player.vy = 620;
+      player.vy = 640;
       sfx.jump();
       const p = project(player.currentX, 0, 0);
       spawnBurst(p.x, p.y, '#a7f3d0', 7);
@@ -823,9 +844,9 @@
 
   function triggerSlide() {
     if (state !== 'playing') return;
-    if (player.isJumping) player.vy = Math.min(player.vy, -520);
+    if (player.isJumping) player.vy = Math.min(player.vy, -540);
     player.isSliding = true;
-    player.slideTimer = 0.62;
+    player.slideTimer = 0.64;
     sfx.slide();
   }
 
@@ -874,6 +895,8 @@
     startScreen.classList.add('hidden');
     gameOverScreen.classList.add('hidden');
     pauseScreen.classList.add('hidden');
+    const firstHero = activeRunner === 'rooster' ? 'Rooster Boy' : 'Hybrid Wolf Boy';
+    showToast('🏃 ' + firstHero + ' Starts! (2 Lifelines)');
     lastTime = performance.now();
   }
 
@@ -881,7 +904,7 @@
     state = 'gameover';
     sfx.hit();
     const p = project(player.currentX, player.y, 0);
-    spawnBurst(p.x, p.y - 25, '#ff595e', 18);
+    spawnBurst(p.x, p.y - 25, '#ff595e', 20);
     updateHud();
     document.getElementById('finalScore').textContent = Math.floor(score);
     document.getElementById('finalCoins').textContent = coins;
@@ -904,8 +927,64 @@
     if (soundEnabled) ensureAudio();
   });
 
+  function handleCollision(ob, index) {
+    const obX = laneWorldX(ob.lane);
+    const p = project(obX, 20, ob.z);
+
+    // 1. Check Active Power-Up Shield
+    if (timers.shield > 0) {
+      timers.shield = 0;
+      sfx.powerup();
+      showToast('🛡️ Acorn Shield Blocked Hit!');
+      spawnBurst(p.x, p.y, '#60a5fa', 14);
+      obstacles.splice(index, 1);
+      return;
+    }
+
+    // 2. Deduct 1 Life from Current Character
+    runnerLives--;
+    obstacles.splice(index, 1);
+    updateHud();
+
+    if (runnerLives > 0) {
+      sfx.hit();
+      invulnTimer = 2.0;
+      spawnBurst(p.x, p.y, '#f87171', 14);
+      const heroName = activeRunner === 'rooster' ? 'Rooster Boy' : 'Hybrid Wolf Boy';
+      showToast('💔 ' + heroName + ': 1 Lifeline Left!');
+      return;
+    }
+
+    // 3. Current Character used both lives -> Tag in 2nd Character!
+    if (!relaySwapped) {
+      relaySwapped = true;
+      activeRunner = activeRunner === 'rooster' ? 'wolf' : 'rooster';
+      runnerLives = 2;
+      invulnTimer = 2.2;
+      player.y = 0; player.vy = 0; player.isJumping = false; player.isSliding = false;
+      sfx.relay();
+      spawnBurst(p.x, p.y - 20, '#fbbf24', 22);
+      updateHud();
+      const nextHero = activeRunner === 'rooster' ? 'Rooster Boy' : 'Hybrid Wolf Boy';
+      showToast('🔄 RELAY TAG! ' + nextHero + ' Enters (❤️❤️)');
+      return;
+    }
+
+    // 4. Both characters used all 2+2 lifelines -> Game Over
+    const reasonMap = {
+      log: 'Tripped over a fallen forest log!',
+      vine: 'Caught in low-hanging forest vines!',
+      rock: 'Crashed into a mossy forest boulder!',
+      bramble: 'Hit a thorny bramble bush—leap high!',
+      gate: 'Hit the wooden toll barrier—slide under!'
+    };
+    endGame(reasonMap[ob.type] || 'Both runners used all lifelines!');
+  }
+
   function update(dt) {
     if (state !== 'playing') return;
+
+    if (invulnTimer > 0) invulnTimer = Math.max(0, invulnTimer - dt);
 
     speed = Math.min(1180, speed + dt * 15);
     const dz = speed * dt;
@@ -916,10 +995,6 @@
     const targetX = laneWorldX(player.lane);
     player.currentX += (targetX - player.currentX) * Math.min(1, dt * 18);
     player.tilt += (0 - player.tilt) * Math.min(1, dt * 12);
-
-    rival.lane = player.lane;
-    rival.currentX += (laneWorldX(rival.lane) * 0.85 - rival.currentX) * Math.min(1, dt * 6);
-    rival.phase = runPhase * 0.95;
 
     if (player.isJumping) {
       player.y += player.vy * dt;
@@ -959,32 +1034,19 @@
       ob.z -= dz;
       if (!ob.passed && ob.z < -25) { ob.passed = true; score += 10; }
 
-      if (ob.z > -24 && ob.z < 28) {
+      if (invulnTimer <= 0 && ob.z > -24 && ob.z < 28) {
         const obX = laneWorldX(ob.lane);
         if (Math.abs(player.currentX - obX) < 42) {
           let hit = false;
           if (ob.type === 'log' && player.y < 42) hit = true;
-          else if (ob.type === 'vine' && !player.isSliding && player.y < 35) hit = true;
-          else if (ob.type === 'rock' && player.y < 48) hit = true;
+          else if (ob.type === 'bramble' && player.y < 46) hit = true;
+          else if ((ob.type === 'vine' || ob.type === 'gate') && !player.isSliding && player.y < 35) hit = true;
+          else if (ob.type === 'rock' && player.y < 52) hit = true;
 
           if (hit) {
-            if (timers.shield > 0) {
-              timers.shield = 0;
-              sfx.powerup();
-              showToast('🛡️ Shield Saved You!');
-              const p = project(obX, 20, ob.z);
-              spawnBurst(p.x, p.y, '#60a5fa', 14);
-              obstacles.splice(i, 1);
-              continue;
-            } else {
-              const reasonMap = {
-                log: 'You tripped over a fallen forest log!',
-                vine: 'Remember to slide under low hanging forest vines!',
-                rock: 'Switch lanes or leap over mossy forest boulders!'
-              };
-              endGame(reasonMap[ob.type] || 'Watch out for forest obstacles!');
-              return;
-            }
+            handleCollision(ob, i);
+            if (state !== 'playing') return;
+            continue;
           }
         }
       }
@@ -1110,19 +1172,13 @@
     obstacles.forEach(ob => { if (ob.z > -80 && ob.z < 1500) drawList.push({ z: ob.z, draw: () => drawObstacle(ob) }); });
     collectibles.forEach(col => { if (col.z > -80 && col.z < 1500) drawList.push({ z: col.z, draw: () => drawCollectible(col) }); });
 
-    drawList.push({
-      z: rival.z,
-      draw: () => {
-        const rp = project(rival.currentX, 0, rival.z);
-        const s = rp.scale * 1.15;
-        if (selectedChar === 'rooster') drawHybridWolfBoy(ctx, rp.x, rp.y, s, { runPhase: rival.phase, tilt: 0.04 });
-        else drawRoosterBoy(ctx, rp.x, rp.y, s, { runPhase: rival.phase, tilt: 0.04 });
-      }
-    });
-
+    // Only the active runner is on the track!
     drawList.push({
       z: 0,
       draw: () => {
+        // Blink effect during post-hit invulnerability
+        if (invulnTimer > 0 && Math.floor(invulnTimer * 14) % 2 === 0) return;
+
         const pp = project(player.currentX, player.y, 0);
         const groundShadow = project(player.currentX, 0, 0);
         const s = pp.scale * 1.28;
@@ -1133,7 +1189,7 @@
         ctx.fill();
 
         const opts = { runPhase, jumpOffset: player.y, isSliding: player.isSliding, tilt: player.tilt };
-        if (selectedChar === 'rooster') drawRoosterBoy(ctx, pp.x, pp.y, s, opts);
+        if (activeRunner === 'rooster') drawRoosterBoy(ctx, pp.x, pp.y, s, opts);
         else drawHybridWolfBoy(ctx, pp.x, pp.y, s, opts);
 
         if (timers.shield > 0) {
@@ -1196,6 +1252,19 @@
       rRect(ctx, -34 * s, -27 * s, 68 * s, 8 * s, 5 * s); ctx.fill();
       ctx.fillStyle = '#d9a066';
       ctx.beginPath(); ctx.ellipse(38 * s, -12 * s, 7 * s, 11 * s, 0, 0, Math.PI * 2); ctx.fill();
+    } else if (ob.type === 'bramble') {
+      // Thorny Bramble Bush (Jump over!)
+      ctx.fillStyle = '#15803d';
+      ctx.beginPath();
+      ctx.arc(-20 * s, -14 * s, 18 * s, 0, Math.PI * 2);
+      ctx.arc(0, -20 * s, 22 * s, 0, Math.PI * 2);
+      ctx.arc(20 * s, -14 * s, 18 * s, 0, Math.PI * 2);
+      ctx.fill();
+      // Bright red berries & spikes
+      ctx.fillStyle = '#ef4444';
+      [[-16, -16], [0, -24], [15, -14], [-5, -10]].forEach(pt => {
+        ctx.beginPath(); ctx.arc(pt[0] * s, pt[1] * s, 4 * s, 0, Math.PI * 2); ctx.fill();
+      });
     } else if (ob.type === 'vine') {
       ctx.strokeStyle = '#2b9348';
       ctx.lineWidth = Math.max(2, 7 * s);
@@ -1215,6 +1284,17 @@
         ctx.fillStyle = '#80ed99';
         ctx.beginPath(); ctx.ellipse(vx + 4 * s, vy + 14 * s, 6 * s, 3.5 * s, 0.4, 0, Math.PI * 2); ctx.fill();
       }
+    } else if (ob.type === 'gate') {
+      // Wooden Toll Barrier Gate (Slide under!)
+      ctx.fillStyle = '#78350f';
+      ctx.fillRect(-44 * s, -88 * s, 8 * s, 88 * s);
+      ctx.fillRect(36 * s, -88 * s, 8 * s, 88 * s);
+      // Striped red & white crossbar high up
+      ctx.fillStyle = '#ef4444';
+      rRect(ctx, -46 * s, -84 * s, 92 * s, 16 * s, 4 * s); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-26 * s, -84 * s, 14 * s, 16 * s);
+      ctx.fillRect(12 * s, -84 * s, 14 * s, 16 * s);
     } else if (ob.type === 'rock') {
       ctx.fillStyle = '#64748b';
       ctx.beginPath();
